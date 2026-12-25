@@ -118,7 +118,7 @@
                   <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0"
                              Text="A community fork of PINE64 Updater for the original Pinecil V1. Not an official PINE64 app."/>
                   <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0"
-                             Text="GPL-3.0. Original updater © Marek Kraus and the PINE64 community (MIT). Interface styles from OpenLCR Studio (GPL-3.0). Flashing by dfu-util (GPL-2.0), using libusb (LGPL-2.1). Firmware: IronOS by Ralim."/>
+                             Text="© 2026 LokiAnomaly. Based on PINE64 Updater © 2022 Marek Kraus and the PINE64 community (MIT). This app is licensed under GPL-3.0. Flashing by dfu-util (GPL-2.0), using libusb (LGPL-2.1). Firmware: IronOS by Ralim."/>
                 </StackPanel>
               </Border>
             </StackPanel>

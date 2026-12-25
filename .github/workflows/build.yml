@@ -20,13 +20,22 @@ jobs:
           exe=$(find dfu -path '*win64*' -name dfu-util.exe | head -1)
           test -n "$exe"
           cp "$(dirname "$exe")"/dfu-util.exe "$(dirname "$exe")"/*.dll tools/
-      - name: Publish
-        run: dotnet publish PinecilUpdater.csproj -c Release -r win-x64 --self-contained true -o out
-      - name: Licences
+      - name: Publish (needs .NET Desktop Runtime)
+        run: dotnet publish PinecilUpdater.csproj -c Release -r win-x64 --self-contained false -o out/framework
+      - name: Publish (standalone)
+        run: dotnet publish PinecilUpdater.csproj -c Release -r win-x64 --self-contained true -o out/standalone
+      - name: Include the licence
         shell: bash
-        run: cp LICENSE LICENSE.MIT out/
+        run: |
+          cp LICENSE LICENSE.MIT out/framework/
+          cp LICENSE LICENSE.MIT out/standalone/
       - uses: actions/upload-artifact@v7
         with:
           name: Pinecil-Updater
-          path: out
+          path: out/framework
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Pinecil-Updater-standalone
+          path: out/standalone
           if-no-files-found: error

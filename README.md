@@ -17,10 +17,15 @@ Forked from [pine64/pine64_updater](https://github.com/pine64/pine64_updater). N
 | Self-update prompt | Removed |
 
 ## Build
-**On GitHub:** push to your fork, open **Actions**, download `Pinecil-Updater`.
+**On GitHub:** push to your fork, open **Actions**, download one of:
+
+| Download | .NET |
+| --- | --- |
+| `Pinecil-Updater` | Smaller. Needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| `Pinecil-Updater-standalone` | Includes the runtime |
 
 **Locally:** install the .NET 10 SDK, put `dfu-util.exe` and `libusb-1.0.dll`
-(win64, from [dfu-util](https://dfu-util.sourceforge.net/)) in `tools\`, run `build.cmd`.
+(win64, from [dfu-util](https://dfu-util.sourceforge.net/)) in `tools\`, run `build.cmd` (or `build.cmd standalone`).
 
 ## Use
 1. Unplug the DC jack. Hold **(-)**, connect USB-C to the PC, wait about 10 s, release.
@@ -31,6 +36,7 @@ Forked from [pine64/pine64_updater](https://github.com/pine64/pine64_updater). N
 `dotnet run --project tests`
 
 ## Licence
-GPL-3.0 (`LICENSE`), because it reuses OpenLCR Studio's interface styles.
-Code from PINE64 Updater stays under MIT (`LICENSE.MIT`).
+GPL-3.0, see `LICENSE`. © 2026 LokiAnomaly.
+
+Based on PINE64 Updater, © 2022 Marek Kraus and the PINE64 community, whose MIT notice is in `LICENSE.MIT`.
 The bundled dfu-util is GPL-2.0 and libusb is LGPL-2.1.
