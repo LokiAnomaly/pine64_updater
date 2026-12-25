@@ -1,0 +1,135 @@
+<Window x:Class="PinecilUpdater.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Pinecil Updater" Icon="app.ico" Width="960" Height="760" MinWidth="720" MinHeight="560"
+        WindowStartupLocation="CenterScreen" FontFamily="{StaticResource UiFont}" FontSize="14"
+        Closing="OnClosing">
+  <Grid>
+    <Grid x:Name="Shell">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="200"/>
+        <ColumnDefinition/>
+      </Grid.ColumnDefinitions>
+
+      <ListBox x:Name="Nav" Margin="4,8" BorderThickness="0" Background="Transparent"
+               SelectionChanged="OnNavigate" AutomationProperties.Name="Pages">
+        <ListBoxItem AutomationProperties.Name="Update" Style="{StaticResource NavItem}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE945;" Margin="0,0,12,0"/><TextBlock Text="Update"/>
+          </StackPanel>
+        </ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="About" Style="{StaticResource NavItem}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Margin="0,0,12,0"/><TextBlock Text="About"/>
+          </StackPanel>
+        </ListBoxItem>
+      </ListBox>
+
+      <DockPanel Grid.Column="1" Margin="24,16">
+        <Expander x:Name="Details" DockPanel.Dock="Bottom" Header="Details" Margin="0,8,0,0">
+          <TextBox x:Name="Log" Height="160" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12"
+                   VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                   AutomationProperties.Name="Command output"/>
+        </Expander>
+
+        <Border x:Name="InfoBar" DockPanel.Dock="Bottom" CornerRadius="4" Padding="16,12" Margin="0,8,0,0"
+                BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Click="OnDismissInfo"
+                    AutomationProperties.Name="Dismiss" ToolTip="Dismiss">
+              <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE711;"/>
+            </Button>
+            <TextBlock x:Name="InfoIcon" DockPanel.Dock="Left" Style="{StaticResource Icon}" VerticalAlignment="Top" Margin="0,2,12,0"/>
+            <StackPanel Margin="0,0,12,0">
+              <TextBlock x:Name="InfoTitle" Style="{StaticResource BodyStrong}"/>
+              <TextBlock x:Name="InfoMessage" Style="{StaticResource Body}"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+          <Grid MaxWidth="720">
+            <StackPanel x:Name="UpdatePage">
+              <TextBlock Style="{StaticResource Title}" Text="Update Pinecil V1"/>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource BodyStrong}" Text="1. Connect in update mode"/>
+                  <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,8"
+                             Text="Unplug the DC barrel jack. Hold the (-) button, connect USB-C to the PC, wait about 10 seconds, then release. The screen stays black."/>
+                  <Image Source="pinecil_flashing.png" MaxHeight="140" HorizontalAlignment="Left"
+                         AutomationProperties.Name="Holding the minus button while connecting USB-C"/>
+                  <TextBlock x:Name="DeviceStatus" Style="{StaticResource BodyStrong}" Margin="0,8,0,0"
+                             AutomationProperties.LiveSetting="Polite" Text="Looking for Pinecil…"/>
+                  <Button x:Name="DriverButton" HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="Collapsed"
+                          Click="OnOpenZadig" Content="Get Zadig (install WinUSB)"/>
+                </StackPanel>
+              </Border>
+
+              <Border x:Name="FirmwareCard" Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource BodyStrong}" Text="2. Choose firmware"/>
+                  <TextBlock x:Name="SourceStatus" Style="{StaticResource Caption}" Margin="0,4,0,8"
+                             AutomationProperties.LiveSetting="Polite"/>
+                  <ComboBox x:Name="Images" SelectionChanged="OnImageSelected" AutomationProperties.Name="IronOS language"/>
+                  <WrapPanel Margin="0,8,0,0">
+                    <Button x:Name="BrowseButton" Margin="0,0,8,0" Click="OnBrowse" Content="Use a file…"/>
+                    <Button x:Name="ReloadButton" Click="OnReload" Content="Reload from GitHub"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <DockPanel>
+                    <Button x:Name="FlashButton" DockPanel.Dock="Right" Style="{DynamicResource AccentButtonStyle}"
+                            MinWidth="120" VerticalAlignment="Center" IsEnabled="False" Click="OnAskFlash" Content="Update…"/>
+                    <StackPanel Margin="0,0,16,0">
+                      <TextBlock Style="{StaticResource BodyStrong}" Text="3. Write to Pinecil"/>
+                      <TextBlock x:Name="FlashStatus" Style="{StaticResource Caption}" Text="Keep USB connected until it finishes."
+                                 AutomationProperties.LiveSetting="Polite"/>
+                    </StackPanel>
+                  </DockPanel>
+                  <ProgressBar x:Name="FlashProgress" Height="4" Margin="0,12,0,0" Visibility="Collapsed"
+                               AutomationProperties.Name="Update progress"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <StackPanel x:Name="AboutPage" Visibility="Collapsed">
+              <TextBlock Style="{StaticResource Title}" Text="About"/>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource BodyStrong}" Text="Pinecil Updater 2.0"/>
+                  <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0"
+                             Text="A community fork of PINE64 Updater for the original Pinecil V1. Not an official PINE64 app."/>
+                  <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0"
+                             Text="GPL-3.0. Original updater © Marek Kraus and the PINE64 community (MIT). Interface styles from OpenLCR Studio (GPL-3.0). Flashing by dfu-util (GPL-2.0), using libusb (LGPL-2.1). Firmware: IronOS by Ralim."/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+      </DockPanel>
+    </Grid>
+
+    <Grid x:Name="Dialog" Visibility="Collapsed" Background="{DynamicResource SmokeFillColorDefaultBrush}">
+      <Border MaxWidth="480" Margin="24" VerticalAlignment="Center" CornerRadius="8" Padding="24"
+              Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+              BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1">
+        <Border.Effect><DropShadowEffect BlurRadius="32" ShadowDepth="8" Opacity="0.3"/></Border.Effect>
+        <StackPanel>
+          <TextBlock FontSize="20" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Text="Update this Pinecil?"/>
+          <TextBlock x:Name="DialogText" Style="{StaticResource Body}" Margin="0,12"/>
+          <UniformGrid Columns="2" Margin="0,12,0,0">
+            <Button Content="Update" Margin="0,0,4,0" HorizontalAlignment="Stretch"
+                    Style="{DynamicResource AccentButtonStyle}" Click="OnFlash"/>
+            <Button x:Name="CancelButton" Content="Cancel" Margin="4,0,0,0" HorizontalAlignment="Stretch"
+                    IsDefault="True" IsCancel="True" Click="OnCancelDialog"/>
+          </UniformGrid>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

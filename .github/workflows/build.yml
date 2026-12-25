@@ -1,0 +1,32 @@
+name: Build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet run --project tests
+      - name: Get official dfu-util 0.11
+        shell: bash
+        run: |
+          curl -fL --retry 3 -o dfu.tar.xz https://dfu-util.sourceforge.net/releases/dfu-util-0.11-binaries.tar.xz
+          mkdir dfu tools && tar -xf dfu.tar.xz -C dfu
+          exe=$(find dfu -path '*win64*' -name dfu-util.exe | head -1)
+          test -n "$exe"
+          cp "$(dirname "$exe")"/dfu-util.exe "$(dirname "$exe")"/*.dll tools/
+      - name: Publish
+        run: dotnet publish PinecilUpdater.csproj -c Release -r win-x64 --self-contained true -o out
+      - name: Licences
+        shell: bash
+        run: cp LICENSE LICENSE.MIT out/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Pinecil-Updater
+          path: out
+          if-no-files-found: error

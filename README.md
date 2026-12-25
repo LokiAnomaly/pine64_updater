@@ -1,40 +1,34 @@
-[![GitHub all downloads](https://img.shields.io/github/downloads/pine64/pine64_updater/total?color=5791ac&logo=docusign&logoColor=white)](https://github.com/pine64/pine64_updater/releases/tag/1.0.3)
-[![Discord chat](https://img.shields.io/discord/463237927984693259?label=pine64_chat&style=flat&color=5791ac)](https://discord.gg/pine64)
-[![GitHub release (latest by date)](https://img.shields.io/github/v/release/pine64/pine64_updater?color=5791ac)](https://github.com/pine64/pine64_updater/releases/tag/1.0.3)
-<br clear="both">
+# Pinecil Updater (community fork)
 
-<img src="./assets/img/Gradient-white-blue-03.png" align="left" width="55" ><br clear="left" />
-## PINE64 Updater
+A Windows 11 app that updates the original **Pinecil V1** with IronOS.
+Forked from [pine64/pine64_updater](https://github.com/pine64/pine64_updater). Not an official PINE64 app.
 
-Application for updating PINE64 devices, such as Pinecil.
-<br clear="left">
+**Status:** not yet compiled or tried on Windows or on real hardware.
 
-### Supported Devices 
- | System  | <img width="15" src="https://cdn.simpleicons.org/Windows11/000000" /> Windows | <img width="15" src="https://cdn.simpleicons.org/Apple" /> MacOS| <img width="17" src="https://cdn.simpleicons.org/Linux/000000" /> Linux|
- | :-----: | :-----: | :-----: | :-----: |
- | Pinecil V1  |<img width="18" src="https://cdn.simpleicons.org/cachet/5791ac" />|<img width="18" src="https://cdn.simpleicons.org/cachet/5791ac" />|    |
- | Pinecil V2  |     |     |     |
- <br>
+## What changed
+| Before | Now |
+| --- | --- |
+| Flutter, Windows and macOS (plus an unused Android folder) | WPF on .NET 10, Windows 11 only |
+| Custom dfu-util DLL | Official dfu-util 0.11 program |
+| Downloads and runs `zadic.exe` to install the driver | You run [Zadig](https://zadig.akeo.ie/) once |
+| `.bin` or `.dfu`, unchecked | `.dfu` only, checked for checksum, device ID and flash range |
+| Self-update prompt | Removed |
 
-## 🖥️ Install Options
+## Build
+**On GitHub:** push to your fork, open **Actions**, download `Pinecil-Updater`.
 
-<img width="19" src="https://cdn.simpleicons.org/Windows11/000000" /> &nbsp; Windows download `PINE64.Updater.Windows.3.zip` (for all x32 or x64) from [releases here](https://github.com/pine64/pine64_updater/releases) ([reference](https://github.com/pine64/pine64_updater/issues/41#issuecomment-1159680531)).  
-<img width="20" src="https://cdn.simpleicons.org/Apple" /> &nbsp; MacOS download `pine64_updater_macos64_1.0.3.dmg` from [releases here](https://github.com/pine64/pine64_updater/releases).  
-<img width="20" src="https://cdn.simpleicons.org/Linux/000000" /> &nbsp; For Linux, try alternate [PineFlash here](https://github.com/River-Mochi/PineFlash).
-<br><br>
+**Locally:** install the .NET 10 SDK, put `dfu-util.exe` and `libusb-1.0.dll`
+(win64, from [dfu-util](https://dfu-util.sourceforge.net/)) in `tools\`, run `build.cmd`.
 
- <a href="#">
+## Use
+1. Unplug the DC jack. Hold **(-)**, connect USB-C to the PC, wait about 10 s, release.
+2. First time only, if the app asks for a driver: in Zadig pick the device `28E9:0189`, select **WinUSB**, install. Check the ID so you don't replace another device's driver.
+3. Choose a language and press **Update**.
 
-## 🔖 Notes
-- Works for [original](https://wiki.pine64.org/wiki/Pinecil#Authenticity) Pinecil V1 sold by Pine64 before August 2022 and uses DFU for firmware.
-- Does not work for any Pine64 Pinecils sold after Aug. 1, 2022 because Pine64 switched to a new MCU chip that needs BLISP flasher.
-- New Pinecils require [Blisp flasher here](https://github.com/pine64/blisp) because they have a BL706 MCU chip with BLE bluetooth.
+## Tests
+`dotnet run --project tests`
 
-## 📖 References
-- [Pinecil Wiki](https://wiki.pine64.org/wiki/Pinecil) has the Firmware instructions and many details on Pinecil.
-- Links to the live pinecil community [chat here](https://wiki.pine64.org/wiki/Pinecil#Live_Community_Chat). 
-
-
-### :hammer_and_wrench: Compile instructions
-
-To be done...
+## Licence
+GPL-3.0 (`LICENSE`), because it reuses OpenLCR Studio's interface styles.
+Code from PINE64 Updater stays under MIT (`LICENSE.MIT`).
+The bundled dfu-util is GPL-2.0 and libusb is LGPL-2.1.
