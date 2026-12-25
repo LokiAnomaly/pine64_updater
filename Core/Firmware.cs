@@ -56,7 +56,7 @@ public static class Firmware
     public static async Task<(string Version, List<FirmwareImage> Images)> DownloadAsync()
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = 50_000_000 };
-        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PinecilUpdater", "2.0"));
+        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PinecilUpdater", "1.0.0"));
         var release = ParseRelease(await http.GetStringAsync("https://api.github.com/repos/Ralim/IronOS/releases/latest"));
         var images = new List<FirmwareImage>();
         foreach (var asset in release.Assets)

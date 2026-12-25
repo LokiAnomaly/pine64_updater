@@ -114,7 +114,7 @@
               <TextBlock Style="{StaticResource Title}" Text="About"/>
               <Border Style="{StaticResource Card}">
                 <StackPanel>
-                  <TextBlock Style="{StaticResource BodyStrong}" Text="Pinecil Updater 2.0"/>
+                  <TextBlock Style="{StaticResource BodyStrong}" Text="Pinecil Updater 1.0.0"/>
                   <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0"
                              Text="A community fork of PINE64 Updater for the original Pinecil V1. Not an official PINE64 app."/>
                   <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0"
