@@ -3,7 +3,9 @@
 A Windows 11 app that updates the original **Pinecil V1** with IronOS.
 Forked from [pine64/pine64_updater](https://github.com/pine64/pine64_updater). Not an official PINE64 app.
 
-**Status:** not yet compiled or tried on Windows or on real hardware.
+**Status:** tested on Windows 11 with a real Pinecil V1: IronOS v2.23 (EN) flashed successfully with dfu-util 0.11.
+
+![Pinecil Updater after a successful update](screenshots/update.png)
 
 ## What changed
 | Before | Now |

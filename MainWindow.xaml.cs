@@ -77,8 +77,12 @@ public partial class MainWindow : Window
         try
         {
             var (version, images) = await Firmware.DownloadAsync();
-            Images.ItemsSource = images;
-            Images.SelectedItem = images.FirstOrDefault(i => i.Name == "Pinecil_EN.dfu") ?? images[0];
+            // A file the user picked stays listed and selected across a reload.
+            var selected = Images.SelectedItem as FirmwareImage;
+            var files = AllImages().Where(i => i.FilePath != null).ToList();
+            Images.ItemsSource = images.Concat(files).ToList();
+            Images.SelectedItem = selected?.FilePath != null ? selected
+                : images.FirstOrDefault(i => i.Name == selected?.Name) ?? DefaultImage(images);
             SourceStatus.Text = $"IronOS {version}. Choose a language.";
         }
         catch (Exception e) when (e is System.Net.Http.HttpRequestException or TaskCanceledException or IOException
@@ -104,13 +108,13 @@ public partial class MainWindow : Window
         try
         {
             if (new FileInfo(dialog.FileName).Length > 1_000_000) throw new IOException("The file is too large for a Pinecil V1.");
-            var image = new FirmwareImage(Path.GetFileName(dialog.FileName), File.ReadAllBytes(dialog.FileName));
+            var image = new FirmwareImage(Path.GetFileName(dialog.FileName), File.ReadAllBytes(dialog.FileName), dialog.FileName);
             if (DfuSeFile.Validate(image.Data) is { } problem)
             {
                 ShowInfo(Severity.Critical, "Cannot use this file", problem);
                 return;
             }
-            var list = (Images.ItemsSource as IEnumerable<FirmwareImage> ?? []).Append(image).ToList();
+            var list = AllImages().Where(i => i.FilePath != image.FilePath).Append(image).ToList();
             Images.ItemsSource = list;
             Images.SelectedItem = image;
             InfoBar.Visibility = Visibility.Collapsed;
@@ -121,7 +125,31 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnImageSelected(object sender, SelectionChangedEventArgs e) => UpdateButtons();
+    private IEnumerable<FirmwareImage> AllImages() => Images.ItemsSource as IEnumerable<FirmwareImage> ?? [];
+
+    private static FirmwareImage? DefaultImage(IEnumerable<FirmwareImage> release) =>
+        release.FirstOrDefault(i => i.Name == "Pinecil_EN.dfu") ?? release.FirstOrDefault();
+
+    private void OnUseRelease(object sender, RoutedEventArgs e) =>
+        Images.SelectedItem = DefaultImage(AllImages().Where(i => i.FilePath == null));
+
+    private void OnImageSelected(object sender, SelectionChangedEventArgs e)
+    {
+        var image = Images.SelectedItem as FirmwareImage;
+        var path = image?.FilePath;
+        FileBanner.Visibility = path != null ? Visibility.Visible : Visibility.Collapsed;
+        FileName.Text = path != null ? image!.Name : "";
+        FilePathText.Text = path ?? "";
+        UseReleaseButton.Visibility = AllImages().Any(i => i.FilePath == null) ? Visibility.Visible : Visibility.Collapsed;
+        FlashButton.Content = path != null ? "Update from file…" : "Update…";
+        // A "Done" from the previous image would be misleading now.
+        if (!_flashing)
+        {
+            FlashProgress.Visibility = Visibility.Collapsed;
+            FlashStatus.Text = "Keep USB connected until it finishes.";
+        }
+        UpdateButtons();
+    }
 
     // ---- update ----
 
@@ -141,7 +169,9 @@ public partial class MainWindow : Window
             return;
         }
         _pending = image;
-        DialogText.Text = $"{image.Name} will be written to the Pinecil V1.";
+        DialogText.Text = image.FilePath is { } path
+            ? $"Your own file will be written to the Pinecil V1:\n{path}"
+            : $"{image.Name} from the IronOS release will be written to the Pinecil V1.";
         Shell.IsEnabled = false;
         Dialog.Visibility = Visibility.Visible;
         CancelButton.Focus();

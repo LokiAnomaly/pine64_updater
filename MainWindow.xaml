@@ -73,6 +73,19 @@
                   <TextBlock x:Name="SourceStatus" Style="{StaticResource Caption}" Margin="0,4,0,8"
                              AutomationProperties.LiveSetting="Polite"/>
                   <ComboBox x:Name="Images" SelectionChanged="OnImageSelected" AutomationProperties.Name="IronOS language"/>
+                  <Border x:Name="FileBanner" Visibility="Collapsed" Margin="0,8,0,0" Padding="12" CornerRadius="4" BorderThickness="2"
+                          BorderBrush="{DynamicResource AccentFillColorDefaultBrush}">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="24" Margin="0,0,12,0" Text="&#xE8A5;"/>
+                      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Click="OnUseRelease"
+                              x:Name="UseReleaseButton" Content="Back to IronOS release"/>
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource BodyStrong}" Text="Using your own file, not the IronOS download"/>
+                        <TextBlock x:Name="FileName" Style="{StaticResource Body}" AutomationProperties.LiveSetting="Polite"/>
+                        <TextBlock x:Name="FilePathText" Style="{StaticResource Caption}"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
                   <WrapPanel Margin="0,8,0,0">
                     <Button x:Name="BrowseButton" Margin="0,0,8,0" Click="OnBrowse" Content="Use a file…"/>
                     <Button x:Name="ReloadButton" Click="OnReload" Content="Reload from GitHub"/>

@@ -9,9 +9,12 @@ namespace PinecilUpdater.Core;
 
 public sealed record Release(string Version, IReadOnlyList<Asset> Assets);
 public sealed record Asset(string Name, string Url, string? Sha256);
-public sealed record FirmwareImage(string Name, byte[] Data)
+/// <param name="FilePath">Set when the user picked the file; null for release images.</param>
+public sealed record FirmwareImage(string Name, byte[] Data, string? FilePath = null)
 {
-    public override string ToString() => Name.Replace("Pinecil_", "").Replace(".dfu", "").Replace('_', ' ');
+    public override string ToString() => FilePath != null
+        ? $"Your file: {Name}"
+        : Name.Replace("Pinecil_", "").Replace(".dfu", "").Replace('_', ' ');
 }
 
 /// <summary>Gets Pinecil V1 images from the latest IronOS release.</summary>
