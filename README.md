@@ -10,7 +10,7 @@ Forked from [pine64/pine64_updater](https://github.com/pine64/pine64_updater). N
 ## What changed
 | Before | Now |
 | --- | --- |
-| Flutter, Windows and macOS (plus an unused Android folder) | WPF on .NET 10, Windows 11 only |
+| Flutter, Windows and macOS (plus an unused Android folder) | WPF on .NET 11, Windows 11 only |
 | Custom dfu-util DLL | Official dfu-util 0.11 program |
 | Downloads and runs `zadic.exe` to install the driver | You run [Zadig](https://zadig.akeo.ie/) once |
 | `.bin` or `.dfu`, unchecked | `.dfu` only, checked for checksum, device ID and flash range |
@@ -21,10 +21,10 @@ Forked from [pine64/pine64_updater](https://github.com/pine64/pine64_updater). N
 
 | Download | .NET |
 | --- | --- |
-| `Pinecil-Updater` | Smaller. Needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| `Pinecil-Updater` | Smaller. Needs the [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
 | `Pinecil-Updater-standalone` | Includes the runtime |
 
-**Locally:** install the .NET 10 SDK, put `dfu-util.exe` and `libusb-1.0.dll`
+**Locally:** install the .NET 11 SDK, put `dfu-util.exe` and `libusb-1.0.dll`
 (win64, from [dfu-util](https://dfu-util.sourceforge.net/)) in `tools\`, run `build.cmd` (or `build.cmd standalone`).
 
 ## Use
