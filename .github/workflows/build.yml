@@ -24,11 +24,6 @@ jobs:
         run: dotnet publish PinecilUpdater.csproj -c Release -r win-x64 --self-contained false -o out/framework
       - name: Publish (standalone)
         run: dotnet publish PinecilUpdater.csproj -c Release -r win-x64 --self-contained true -o out/standalone
-      - name: Include the licence
-        shell: bash
-        run: |
-          cp LICENSE LICENSE.MIT out/framework/
-          cp LICENSE LICENSE.MIT out/standalone/
       - uses: actions/upload-artifact@v7
         with:
           name: Pinecil-Updater

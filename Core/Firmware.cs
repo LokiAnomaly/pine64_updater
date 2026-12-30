@@ -12,7 +12,9 @@ public sealed record Asset(string Name, string Url, string? Sha256);
 /// <param name="FilePath">Set when the user picked the file; null for release images.</param>
 public sealed record FirmwareImage(string Name, byte[] Data, string? FilePath = null)
 {
-    public override string ToString() => FilePath != null
+    public bool FromArchive => FilePath?.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) == true;
+
+    public override string ToString() => FilePath != null && !FromArchive
         ? $"Your file: {Name}"
         : Name.Replace("Pinecil_", "").Replace(".dfu", "").Replace('_', ' ');
 }
@@ -53,10 +55,33 @@ public static class Firmware
         }
     }
 
+    /// <summary>
+    /// Reads a file the user picked: one .dfu or .bin, or a release .zip with several languages.
+    /// Throws InvalidDataException if nothing in it can be flashed.
+    /// </summary>
+    public static List<FirmwareImage> ReadUserFile(string path, byte[] data)
+    {
+        var extension = Path.GetExtension(path).ToLowerInvariant();
+        if (extension == ".zip")
+        {
+            var images = ReadImages(data)
+                .Where(i => DfuSeFile.Validate(i.Data) == null)
+                .Select(i => i with { FilePath = path })
+                .OrderBy(i => i.Name, StringComparer.Ordinal)
+                .ToList();
+            return images.Count > 0 ? images
+                : throw new InvalidDataException("The archive has no Pinecil V1 .dfu files.");
+        }
+
+        if (extension == ".bin") data = DfuSeFile.FromBin(data);
+        if (DfuSeFile.Validate(data) is { } problem) throw new InvalidDataException(problem);
+        return [new FirmwareImage(Path.GetFileName(path), data, path)];
+    }
+
     public static async Task<(string Version, List<FirmwareImage> Images)> DownloadAsync()
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = 50_000_000 };
-        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PinecilUpdater", "1.0.0"));
+        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PinecilUpdater", "1.0.1"));
         var release = ParseRelease(await http.GetStringAsync("https://api.github.com/repos/Ralim/IronOS/releases/latest"));
         var images = new List<FirmwareImage>();
         foreach (var asset in release.Assets)

@@ -35,6 +35,26 @@ using (var zip = new ZipArchive(memory, ZipArchiveMode.Create, true))
     foreach (var n in new[] { "Pinecil_EN.dfu", "Pinecil_EN.hex", "Pinecilv2_EN.dfu" }) zip.CreateEntry(n);
 Check(Firmware.ReadImages(memory.ToArray()).Select(i => i.Name).SequenceEqual(["Pinecil_EN.dfu"]), "zip offers V1 .dfu only");
 
+var bin = new byte[] { 0x6F, 0x00, 0xC0, 0x15, 1, 2, 3, 4 };
+Check(DfuSeFile.Validate(DfuSeFile.FromBin(bin)) == null, ".bin is packed into a valid image");
+bool Rejected(string name, byte[] data)
+{
+    try { Firmware.ReadUserFile(name, data); return false; }
+    catch (InvalidDataException) { return true; }
+}
+Check(Rejected("x.bin", [1, 2, 3, 4]), "rejects a .bin that is not V1 firmware");
+Check(Rejected("x.zip", [1, 2, 3, 4]), "rejects a broken archive");
+
+var packed = new MemoryStream();
+using (var zip = new ZipArchive(packed, ZipArchiveMode.Create, true))
+    foreach (var n in new[] { "Pinecil_EN.dfu", "Pinecil_DE.dfu", "Pinecilv2_EN.dfu" })
+    {
+        using var entry = zip.CreateEntry(n).Open();
+        entry.Write(DfuSeFile.FromBin(bin));
+    }
+var languages = Firmware.ReadUserFile("own.zip", packed.ToArray());
+Check(languages.Select(i => i.ToString()).SequenceEqual(["DE", "EN"]) && languages.All(i => i.FromArchive), "archive lists languages");
+
 // A real child process, to exercise the CR/LF line splitting.
 if (!OperatingSystem.IsWindows())
 {

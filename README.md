@@ -10,10 +10,10 @@ Forked from [pine64/pine64_updater](https://github.com/pine64/pine64_updater). N
 ## What changed
 | Before | Now |
 | --- | --- |
-| Flutter, Windows and macOS (plus an unused Android folder) | WPF on .NET 11, Windows 11 only |
+| Flutter, Windows and macOS (plus an unused Android folder) | Avalonia on .NET 11, Windows 11 only |
 | Custom dfu-util DLL | Official dfu-util 0.11 program |
 | Downloads and runs `zadic.exe` to install the driver | You run [Zadig](https://zadig.akeo.ie/) once |
-| `.bin` or `.dfu`, unchecked | `.dfu` only, checked for checksum, device ID and flash range |
+| `.bin` or `.dfu`, unchecked | `.dfu` checked for checksum, device ID and flash range; `.bin` for size and start only |
 | Self-update prompt | Removed |
 
 ## Build
@@ -24,13 +24,16 @@ Forked from [pine64/pine64_updater](https://github.com/pine64/pine64_updater). N
 | `Pinecil-Updater` | Smaller. Needs the [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
 | `Pinecil-Updater-standalone` | Includes the runtime |
 
-**Locally:** install the .NET 11 SDK, put `dfu-util.exe` and `libusb-1.0.dll`
-(win64, from [dfu-util](https://dfu-util.sourceforge.net/)) in `tools\`, run `build.cmd` (or `build.cmd standalone`).
+**Locally:** install the .NET 11 SDK and run `build.cmd` (or `build.cmd standalone`).
+The first build downloads dfu-util 0.11 into `tools\` and embeds it in the exe. To build offline,
+put `dfu-util.exe` and `libusb-1.0.dll` (win64) there yourself. Licence texts are under **About** in the app.
 
 ## Use
 1. Unplug the DC jack. Hold **(-)**, connect USB-C to the PC, wait about 10 s, release.
 2. First time only, if the app asks for a driver: in Zadig pick the device `28E9:0189`, select **WinUSB**, install. Check the ID so you don't replace another device's driver.
 3. Choose a language and press **Update**.
+
+**Use a file** takes an IronOS release `.zip` (choose a language from it), or a single `.dfu` or `.bin`.
 
 ## Tests
 `dotnet run --project tests`
