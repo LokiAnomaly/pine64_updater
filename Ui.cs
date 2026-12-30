@@ -30,7 +30,7 @@ internal static class Ui
 
     public static IBrush BrushFor(string key)
     {
-        if (Application.Current?.TryGetResource(key, ThemeVariant.Default, out var value) == true && value is IBrush brush)
+        if (Application.Current?.TryGetResource(key, Application.Current.ActualThemeVariant, out var value) == true && value is IBrush brush)
             return brush;
         return Brushes.Transparent;
     }

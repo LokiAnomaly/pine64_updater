@@ -17,7 +17,7 @@ public sealed class MainWindow : Window
 {
     private enum Severity { Success, Caution, Critical }
 
-    private static readonly string Tool = Path.Combine(AppContext.BaseDirectory, "dfu-util.exe");
+    private string _tool = "";
 
     private readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly TextBlock _deviceStatus = Text("Looking for Pinecil…");
@@ -37,8 +37,17 @@ public sealed class MainWindow : Window
     private readonly TextBlock _infoTitle = Text("");
     private readonly TextBlock _infoMessage = Text("");
     private readonly TextBlock _infoIcon = Text("");
-    private readonly TextBox _log = new() { IsReadOnly = true, AcceptsReturn = true, Height = 160, FontSize = 12 };
-    private readonly Expander _details = new() { Header = "Details", IsExpanded = false, Margin = new Thickness(0, 8, 0, 0) };
+    private readonly TextBox _log = new()
+    {
+        IsReadOnly = true,
+        AcceptsReturn = true,
+        TextWrapping = TextWrapping.Wrap,
+        Height = 160,
+        FontSize = 12,
+        FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+        PlaceholderText = "Output from dfu-util appears here during an update.",
+    };
+    private readonly Expander _details = new() { Header = "Details", IsExpanded = false, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
     private readonly ProgressBar _flashProgress = new() { Height = 4, Margin = new Thickness(0, 12, 0, 0), IsVisible = false };
     private readonly Grid _shell = new();
     private readonly Grid _dialog = new() { IsVisible = false };
@@ -71,19 +80,33 @@ public sealed class MainWindow : Window
 
         _nav.SelectedIndex = 0;
         _poll.Tick += (_, _) => { if (_scan.IsCompleted) _scan = ScanAsync(); };
+        TransparencyLevelHint = [WindowTransparencyLevel.Mica, WindowTransparencyLevel.None];
+        ActualThemeVariantChanged += (_, _) => ApplyBackdrop();
+        PropertyChanged += (_, e) => { if (e.Property == ActualTransparencyLevelProperty) ApplyBackdrop(); };
+
         Opened += async (_, _) =>
         {
-            if (File.Exists(Tool)) _poll.Start();
-            else
+            ApplyBackdrop();
+            try
             {
-                _deviceStatus.Text = "dfu-util.exe is missing.";
-                ShowInfo(Severity.Critical, "dfu-util.exe is missing",
-                    $"Put dfu-util.exe and its DLL in {AppContext.BaseDirectory} and restart.");
+                _tool = BundledTool.Extract();
+                _poll.Start();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                _deviceStatus.Text = "Could not unpack dfu-util.";
+                ShowInfo(Severity.Critical, "Could not unpack dfu-util", e.Message);
             }
             await LoadReleaseAsync();
         };
         Closing += OnClosing;
     }
+
+    // Mica only shows through a transparent window; Windows 10 gets a solid colour.
+    private void ApplyBackdrop() =>
+        Background = ActualTransparencyLevel == WindowTransparencyLevel.Mica
+            ? Brushes.Transparent
+            : Ui.BrushFor("WindowFallback");
 
     private void LoadIcon()
     {
@@ -130,7 +153,7 @@ public sealed class MainWindow : Window
         box.MaxWidth = 480;
         box.VerticalAlignment = VerticalAlignment.Center;
         box.HorizontalAlignment = HorizontalAlignment.Center;
-        box.BorderBrush = Ui.BrushFor("CardStroke");
+        box.Brush(Border.BackgroundProperty, "WindowFallback");
         _dialog.Children.Add(box);
     }
 
@@ -146,16 +169,12 @@ public sealed class MainWindow : Window
         var right = new DockPanel { Margin = new Thickness(24, 16) };
         Grid.SetColumn(right, 1);
 
-        _details.Content = _log;
-        DockPanel.SetDock(_details, Dock.Bottom);
-        right.Children.Add(_details);
-
         BuildInfoBar();
         DockPanel.SetDock(_infoBar, Dock.Bottom);
         right.Children.Add(_infoBar);
 
         var scroller = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-        var content = new Grid { MaxWidth = 720 };
+        var content = new Grid { MaxWidth = 736, Margin = new Thickness(0, 0, 16, 0) }; // clear of the scrollbar
         content.Children.Add(BuildUpdatePage());
         content.Children.Add(BuildAboutPage());
         scroller.Content = content;
@@ -245,6 +264,9 @@ public sealed class MainWindow : Window
         flashStack.Children.Add(flash);
         flashStack.Children.Add(_flashProgress);
         _updatePage.Children.Add(Ui.Card(flashStack, new Thickness(16)));
+
+        _details.Content = _log;
+        _updatePage.Children.Add(_details);
         return _updatePage;
     }
 
@@ -255,7 +277,9 @@ public sealed class MainWindow : Window
         card.Children.Add(Strong("Pinecil Updater 1.0.0"));
         card.Children.Add(Caption("A community fork of PINE64 Updater for the original Pinecil V1. Not an official PINE64 app.", 4, 0));
         card.Children.Add(Caption("© 2026 LokiAnomaly. Based on PINE64 Updater © 2022 Marek Kraus and the PINE64 community (MIT). This app is licensed under GPL-3.0. Flashing by dfu-util (GPL-2.0), using libusb (LGPL-2.1). Firmware: IronOS by Ralim.", 8, 0));
+        card.Children.Add(Caption("Source for the bundled dfu-util and libusb: https://dfu-util.sourceforge.net/releases/ and https://libusb.info/", 8, 0));
         _aboutPage.Children.Add(Ui.Card(card, new Thickness(16)));
+        _aboutPage.Children.Add(LicenseBox.Build());
         return _aboutPage;
     }
 
@@ -273,6 +297,7 @@ public sealed class MainWindow : Window
         var text = new StackPanel();
         _infoTitle.FontWeight = FontWeight.SemiBold;
         text.Children.Add(_infoTitle);
+        _infoMessage.TextWrapping = TextWrapping.Wrap;
         text.Children.Add(_infoMessage);
         dock.Children.Add(text);
         _infoBar.Child = dock;
@@ -310,7 +335,7 @@ public sealed class MainWindow : Window
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         try
         {
-            var result = await DfuUtil.RunAsync(Tool, DfuUtil.ListArguments, null, limit.Token);
+            var result = await DfuUtil.RunAsync(_tool, DfuUtil.ListArguments, null, limit.Token);
             _device = DfuUtil.ParseList(result.Output);
         }
         catch (Exception e) when (e is Win32Exception or IOException or InvalidOperationException or OperationCanceledException)
@@ -480,7 +505,7 @@ public sealed class MainWindow : Window
         {
             await _scan;
             await File.WriteAllBytesAsync(file, image.Data);
-            var result = await DfuUtil.RunAsync(Tool, DfuUtil.FlashArguments(file),
+            var result = await DfuUtil.RunAsync(_tool, DfuUtil.FlashArguments(file),
                 line => Dispatcher.UIThread.Post(() => Report(line)));
             if (result.Code == 0)
             {
@@ -523,6 +548,7 @@ public sealed class MainWindow : Window
         _flashStatus.Text = "Update failed.";
         _flashProgress.IsVisible = false;
         _details.IsExpanded = true;
+        Dispatcher.UIThread.Post(() => _details.BringIntoView(), DispatcherPriority.Background);
         ShowInfo(Severity.Critical, "Update failed", message);
     }
 

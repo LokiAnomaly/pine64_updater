@@ -24,8 +24,9 @@ Forked from [pine64/pine64_updater](https://github.com/pine64/pine64_updater). N
 | `Pinecil-Updater` | Smaller. Needs the [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
 | `Pinecil-Updater-standalone` | Includes the runtime |
 
-**Locally:** install the .NET 11 SDK, put `dfu-util.exe` and `libusb-1.0.dll`
-(win64, from [dfu-util](https://dfu-util.sourceforge.net/)) in `tools\`, run `build.cmd` (or `build.cmd standalone`).
+**Locally:** install the .NET 11 SDK and run `build.cmd` (or `build.cmd standalone`).
+The first build downloads dfu-util 0.11 into `tools\` and embeds it in the exe. To build offline,
+put `dfu-util.exe` and `libusb-1.0.dll` (win64) there yourself. Licence texts are under **About** in the app.
 
 ## Use
 1. Unplug the DC jack. Hold **(-)**, connect USB-C to the PC, wait about 10 s, release.

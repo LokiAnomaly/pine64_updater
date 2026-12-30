@@ -15,18 +15,19 @@ public sealed class App : Application
         Styles.Add(new Fluent2Theme());
 
         Resources.ThemeDictionaries[ThemeVariant.Light] = Palette(
-            "#F3F3F3", "#B3FFFFFF", "#19000000", "#9E000000", "#0A000000", "#06000000");
+            "#F3F3F3", "#B3FFFFFF", "#19000000", "#9E000000", "#0A000000", "#06000000",
+            "#DFF6DD", "#FFF4CE", "#FDE7E9", "#0F7B0F", "#9D5D00", "#C42B1C");
         Resources.ThemeDictionaries[ThemeVariant.Dark] = Palette(
-            "#202020", "#0DFFFFFF", "#19000000", "#C8FFFFFF", "#0FFFFFFF", "#0AFFFFFF");
+            "#202020", "#0DFFFFFF", "#19000000", "#C8FFFFFF", "#0FFFFFFF", "#0AFFFFFF",
+            "#393D1B", "#433519", "#442726", "#6CCB5F", "#FCE100", "#FF99A4");
 
         Resources["AccentFillColorDefault"] = new SolidColorBrush(Color.Parse("#0078D4"));
-        Resources["SuccessFill"] = new SolidColorBrush(Color.Parse("#DFF6DD"));
-        Resources["CautionFill"] = new SolidColorBrush(Color.Parse("#FFF4CE"));
-        Resources["CriticalFill"] = new SolidColorBrush(Color.Parse("#FDE7E9"));
     }
 
     private static ResourceDictionary Palette(
-        string window, string card, string stroke, string secondary, string hover, string pressed)
+        string window, string card, string stroke, string secondary, string hover, string pressed,
+        string success, string caution, string critical,
+        string successIcon, string cautionIcon, string criticalIcon)
     {
         static SolidColorBrush Brush(string color) => new(Color.Parse(color));
         return new ResourceDictionary
@@ -37,6 +38,12 @@ public sealed class App : Application
             ["TextSecondary"] = Brush(secondary),
             ["SubtleSecondary"] = Brush(hover),
             ["SubtleTertiary"] = Brush(pressed),
+            ["SuccessFill"] = Brush(success),
+            ["CautionFill"] = Brush(caution),
+            ["CriticalFill"] = Brush(critical),
+            ["SystemFillColorSuccess"] = Brush(successIcon),
+            ["SystemFillColorCaution"] = Brush(cautionIcon),
+            ["SystemFillColorCritical"] = Brush(criticalIcon),
         };
     }
 

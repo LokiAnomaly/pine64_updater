@@ -24,7 +24,36 @@
     <PackageReference Include="Avalonia.Themes.Fluent2" Version="12.2.2"/>
     <AvaloniaResource Include="app.ico"/>
     <AvaloniaResource Include="pinecil_flashing.png"/>
-    <!-- Put dfu-util.exe and its DLL in tools\ to ship them next to the app. -->
-    <None Include="tools/*" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+    <EmbeddedResource Include="LICENSE" LogicalName="licenses/app" WithCulture="false"/>
+    <EmbeddedResource Include="LICENSE.MIT" LogicalName="licenses/pine64" WithCulture="false"/>
+    <EmbeddedResource Include="licenses/*.txt" LogicalName="licenses/%(Filename)" WithCulture="false"/>
   </ItemGroup>
+
+  <!-- Gets the official dfu-util on the first build and embeds it in the exe. -->
+  <PropertyGroup>
+    <DfuUtilArchive>dfu-util-0.11-binaries.tar.xz</DfuUtilArchive>
+    <DfuUtilWork>$(MSBuildProjectDirectory)/obj/dfu</DfuUtilWork>
+  </PropertyGroup>
+  <Target Name="EmbedDfuUtil" BeforeTargets="AssignTargetPaths">
+    <DownloadFile Condition="!Exists('tools/dfu-util.exe')" Retries="3"
+                  SourceUrl="https://dfu-util.sourceforge.net/releases/$(DfuUtilArchive)" DestinationFolder="$(DfuUtilWork)"/>
+    <Exec Condition="!Exists('tools/dfu-util.exe')" Command="tar -xf $(DfuUtilArchive)" WorkingDirectory="$(DfuUtilWork)"/>
+    <ItemGroup Condition="!Exists('tools/dfu-util.exe')">
+      <_DfuDownload Include="$(DfuUtilWork)/**/win64/*.exe;$(DfuUtilWork)/**/win64/*.dll"
+                    Exclude="$(DfuUtilWork)/**/dfu-prefix.exe;$(DfuUtilWork)/**/dfu-suffix.exe"/>
+    </ItemGroup>
+    <Copy SourceFiles="@(_DfuDownload)" DestinationFolder="tools"/>
+    <Error Condition="!Exists('tools/dfu-util.exe') Or !Exists('tools/libusb-1.0.dll')"
+           Text="dfu-util.exe or libusb-1.0.dll is missing from tools\."/>
+    <ItemGroup>
+      <EmbeddedResource Include="tools/dfu-util.exe;tools/*.dll" LogicalName="tools/%(Filename)%(Extension)" WithCulture="false"/>
+    </ItemGroup>
+  </Target>
+
+  <!-- SkiaSharp and HarfBuzzSharp ship large native .pdb files that the app does not need. -->
+  <Target Name="RemoveSymbolFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'"/>
+    </ItemGroup>
+  </Target>
 </Project>
