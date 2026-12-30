@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.IO;
 using System.Text;
 
 namespace PinecilUpdater.Core;
@@ -46,6 +47,43 @@ public static class DfuSeFile
             }
         }
         return elements > 0 && at == end ? null : "The file is damaged.";
+    }
+
+    /// <summary>
+    /// Packs a raw .bin into a DfuSe image at the start of flash, so it is flashed like a .dfu.
+    /// A .bin names no device, so only its size and first instruction can be checked.
+    /// </summary>
+    public static byte[] FromBin(byte[] bin)
+    {
+        if (bin.Length > FlashEnd - FlashStart)
+            throw new InvalidDataException("This .bin is larger than the Pinecil V1 flash.");
+        // Pinecil V1 firmware starts with a RISC-V jump (j / jal x0).
+        if (bin.Length < 4 || bin[0] != 0x6F || (bin[1] & 0x0F) != 0)
+            throw new InvalidDataException("This .bin does not look like Pinecil V1 firmware.");
+
+        const int prefix = 11, targetPrefix = 274, element = 8, suffix = 16;
+        var data = new byte[prefix + targetPrefix + element + bin.Length + suffix];
+        var span = data.AsSpan();
+        "DfuSe\u0001"u8.CopyTo(span);
+        BinaryPrimitives.WriteUInt32LittleEndian(span[6..], (uint)(data.Length - suffix));
+        span[10] = 1; // one target, alternate setting 0
+
+        var target = span[prefix..];
+        "Target"u8.CopyTo(target);
+        BinaryPrimitives.WriteUInt32LittleEndian(target[266..], (uint)(element + bin.Length));
+        BinaryPrimitives.WriteUInt32LittleEndian(target[270..], 1);
+        BinaryPrimitives.WriteUInt32LittleEndian(target[targetPrefix..], FlashStart);
+        BinaryPrimitives.WriteUInt32LittleEndian(target[(targetPrefix + 4)..], (uint)bin.Length);
+        bin.CopyTo(target[(targetPrefix + element)..]);
+
+        var tail = span[^suffix..];
+        BinaryPrimitives.WriteUInt16LittleEndian(tail[2..], ProductId);
+        BinaryPrimitives.WriteUInt16LittleEndian(tail[4..], VendorId);
+        BinaryPrimitives.WriteUInt16LittleEndian(tail[6..], 0x011A);
+        "UFD"u8.CopyTo(tail[8..]);
+        tail[11] = suffix;
+        BinaryPrimitives.WriteUInt32LittleEndian(tail[12..], Crc(span[..^4]));
+        return data;
     }
 
     /// <summary>CRC-32 as used by the DFU suffix (no final inversion).</summary>

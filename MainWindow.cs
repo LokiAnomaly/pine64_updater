@@ -32,6 +32,8 @@ public sealed class MainWindow : Window
     private readonly Button _driverButton = new() { Content = "Get Zadig (install WinUSB)", IsVisible = false };
     private readonly Button _useReleaseButton = new() { Content = "Back to IronOS release", IsVisible = false };
     private Border _firmwareCard = null!;
+    private readonly TextBlock _languageLabel = new() { Text = "Choose a language", Margin = new Thickness(0, 12, 0, 4) };
+    private List<FirmwareImage> _release = [];
     private readonly Border _fileBanner = new Border { IsVisible = false, Padding = new Thickness(12), CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(2), Margin = new Thickness(0, 8, 0, 0) }.Brush(Border.BorderBrushProperty, "AccentFillColorDefault");
     private readonly Border _infoBar = new Border { IsVisible = false, CornerRadius = new CornerRadius(4), Padding = new Thickness(16, 12), Margin = new Thickness(0, 8, 0, 0), BorderThickness = new Thickness(1) }.Brush(Border.BorderBrushProperty, "CardStroke");
     private readonly TextBlock _infoTitle = Text("");
@@ -82,7 +84,10 @@ public sealed class MainWindow : Window
         _poll.Tick += (_, _) => { if (_scan.IsCompleted) _scan = ScanAsync(); };
         TransparencyLevelHint = [WindowTransparencyLevel.Mica, WindowTransparencyLevel.None];
         ActualThemeVariantChanged += (_, _) => ApplyBackdrop();
-        PropertyChanged += (_, e) => { if (e.Property == ActualTransparencyLevelProperty) ApplyBackdrop(); };
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ActualTransparencyLevelProperty || e.Property == IsActiveProperty) ApplyBackdrop();
+        };
 
         Opened += async (_, _) =>
         {
@@ -102,9 +107,10 @@ public sealed class MainWindow : Window
         Closing += OnClosing;
     }
 
-    // Mica only shows through a transparent window; Windows 10 gets a solid colour.
+    // Mica only shows through a transparent window. Like other Windows 11 apps, an inactive
+    // window turns solid, as does any window where Mica is not available.
     private void ApplyBackdrop() =>
-        Background = ActualTransparencyLevel == WindowTransparencyLevel.Mica
+        Background = IsActive && ActualTransparencyLevel == WindowTransparencyLevel.Mica
             ? Brushes.Transparent
             : Ui.BrushFor("WindowFallback");
 
@@ -200,7 +206,7 @@ public sealed class MainWindow : Window
         connect.Children.Add(Caption("Unplug the DC barrel jack. Hold the (-) button, connect USB-C to the PC, wait about 10 seconds, then release. The screen stays black.", 4, 8));
         try
         {
-            var image = new Image { MaxHeight = 140, HorizontalAlignment = HorizontalAlignment.Left };
+            var image = new Image { MaxHeight = 140, HorizontalAlignment = HorizontalAlignment.Center };
             using var stream = AssetLoader.Open(new Uri("avares://PinecilUpdater/pinecil_flashing.png"));
             image.Source = new Bitmap(stream);
             connect.Children.Add(image);
@@ -245,10 +251,7 @@ public sealed class MainWindow : Window
         firmware.Children.Add(buttons);
         firmware.Children.Add(_fileBanner);
 
-        var language = Strong("Choose a language");
-        language.FontWeight = FontWeight.Normal;
-        language.Margin = new Thickness(0, 12, 0, 4);
-        firmware.Children.Add(language);
+        firmware.Children.Add(_languageLabel);
         _images.SelectionChanged += OnImageSelected;
         firmware.Children.Add(_images);
         _firmwareCard = Ui.Card(firmware, new Thickness(16));
@@ -381,11 +384,11 @@ public sealed class MainWindow : Window
         try
         {
             var (version, images) = await Firmware.DownloadAsync();
+            _release = images;
             var selected = _images.SelectedItem as FirmwareImage;
-            var files = AllImages().Where(i => i.FilePath != null).ToList();
-            _images.ItemsSource = images.Concat(files).ToList();
-            _images.SelectedItem = selected?.FilePath != null ? selected
-                : images.FirstOrDefault(i => i.Name == selected?.Name) ?? DefaultImage(images);
+            // Do not replace the user's own file if they picked one.
+            if (selected?.FilePath != null) _useReleaseButton.IsVisible = true;
+            else ShowRelease(selected?.Name);
             _sourceStatus.Text = $"IronOS {version} was detected on GitHub.";
         }
         catch (Exception e) when (e is System.Net.Http.HttpRequestException or TaskCanceledException or IOException
@@ -414,20 +417,24 @@ public sealed class MainWindow : Window
             {
                 AllowMultiple = false,
                 Title = "Choose Pinecil firmware",
+                FileTypeFilter =
+                [
+                    new FilePickerFileType("Pinecil firmware (.zip, .dfu, .bin)") { Patterns = ["*.zip", "*.dfu", "*.bin"] },
+                ],
             });
             var file = files.FirstOrDefault();
             if (file?.TryGetLocalPath() is not { } path) return;
-            if (new FileInfo(path).Length > 1_000_000) throw new IOException("The file is too large for a Pinecil V1.");
-            var image = new FirmwareImage(Path.GetFileName(path), File.ReadAllBytes(path), path);
-            if (DfuSeFile.Validate(image.Data) is { } problem)
-            {
-                ShowInfo(Severity.Critical, "Cannot use this file", problem);
-                return;
-            }
-            var list = AllImages().Where(i => i.FilePath != image.FilePath).Append(image).ToList();
-            _images.ItemsSource = list;
-            _images.SelectedItem = image;
+            var zip = Path.GetExtension(path).Equals(".zip", StringComparison.OrdinalIgnoreCase);
+            if (new FileInfo(path).Length > (zip ? 50_000_000 : 1_000_000))
+                throw new IOException("The file is too large for a Pinecil V1.");
+            var images = Firmware.ReadUserFile(path, File.ReadAllBytes(path));
+            _images.ItemsSource = images;
+            _images.SelectedItem = DefaultImage(images);
             _infoBar.IsVisible = false;
+        }
+        catch (InvalidDataException ex)
+        {
+            ShowInfo(Severity.Critical, "Cannot use this file", ex.Message);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -435,23 +442,30 @@ public sealed class MainWindow : Window
         }
     }
 
-    private IEnumerable<FirmwareImage> AllImages() => _images.ItemsSource as IEnumerable<FirmwareImage> ?? [];
-
     private static FirmwareImage? DefaultImage(IEnumerable<FirmwareImage> release) =>
         release.FirstOrDefault(i => i.Name == "Pinecil_EN.dfu") ?? release.FirstOrDefault();
 
-    private void OnUseRelease(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
-        _images.SelectedItem = DefaultImage(AllImages().Where(i => i.FilePath == null));
+    private void OnUseRelease(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => ShowRelease(null);
+
+    private void ShowRelease(string? name)
+    {
+        _images.ItemsSource = _release;
+        _images.SelectedItem = _release.FirstOrDefault(i => i.Name == name) ?? DefaultImage(_release);
+    }
 
     private void OnImageSelected(object? sender, SelectionChangedEventArgs e)
     {
         var image = _images.SelectedItem as FirmwareImage;
         var path = image?.FilePath;
         _fileBanner.IsVisible = path != null;
-        _fileName.Text = path != null ? image!.Name : "";
+        _fileName.Text = path != null ? Path.GetFileName(path) : "";
         _filePath.Text = path ?? "";
-        _useReleaseButton.IsVisible = AllImages().Any(i => i.FilePath == null);
+        _useReleaseButton.IsVisible = _release.Count > 0;
         _flashButton.Content = path != null ? "Update from file…" : "Update…";
+        // A single .dfu or .bin has one fixed language; an archive offers several.
+        var choosable = path == null || image!.FromArchive;
+        _images.IsEnabled = choosable;
+        _languageLabel.Opacity = choosable ? 1 : 0.4;
         if (!_flashing)
         {
             _flashProgress.IsVisible = false;
@@ -476,9 +490,13 @@ public sealed class MainWindow : Window
             return;
         }
         _pending = image;
-        _dialogText.Text = image.FilePath is { } path
-            ? $"Your own file will be written to the Pinecil V1:\n{path}"
-            : $"{image.Name} from the IronOS release will be written to the Pinecil V1.";
+        _dialogText.Text = image.FilePath is not { } path
+            ? $"{image.Name} from the IronOS release will be written to the Pinecil V1."
+            : image.FromArchive
+                ? $"{image.Name} from your archive will be written to the Pinecil V1:\n{path}"
+                : $"Your own file will be written to the Pinecil V1:\n{path}";
+        if (image.FilePath?.EndsWith(".bin", StringComparison.OrdinalIgnoreCase) == true)
+            _dialogText.Text += "\n\nA .bin file does not say which device it is for. Make sure it is for the Pinecil V1.";
         _shell.IsEnabled = false;
         _dialog.IsVisible = true;
         _cancelButton.Focus();
