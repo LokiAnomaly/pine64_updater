@@ -10,7 +10,7 @@ Forked from [pine64/pine64_updater](https://github.com/pine64/pine64_updater). N
 ## What changed
 | Before | Now |
 | --- | --- |
-| Flutter, Windows and macOS (plus an unused Android folder) | WPF on .NET 11, Windows 11 only |
+| Flutter, Windows and macOS (plus an unused Android folder) | Avalonia on .NET 11, Windows 11 only |
 | Custom dfu-util DLL | Official dfu-util 0.11 program |
 | Downloads and runs `zadic.exe` to install the driver | You run [Zadig](https://zadig.akeo.ie/) once |
 | `.bin` or `.dfu`, unchecked | `.dfu` only, checked for checksum, device ID and flash range |
