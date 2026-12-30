@@ -1,5 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -14,6 +19,43 @@ internal static class Ui
     {
         control.Bind(property, control.GetResourceObservable(key));
         return control;
+    }
+
+    /// <summary>Fills a button with the accent colour, including its hover, pressed and disabled looks.</summary>
+    public static Button Accent(this Button button)
+    {
+        button.Template = new FuncControlTemplate<Button>((owner, _) =>
+        {
+            var presenter = new ContentPresenter
+            {
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center,
+            };
+            presenter[!ContentPresenter.ContentProperty] = owner[!ContentControl.ContentProperty];
+            presenter[!ContentPresenter.PaddingProperty] = owner[!TemplatedControl.PaddingProperty];
+            presenter[!ContentPresenter.CornerRadiusProperty] = owner[!TemplatedControl.CornerRadiusProperty];
+
+            IDisposable? background = null, foreground = null;
+            void Refresh()
+            {
+                var enabled = owner.IsEffectivelyEnabled;
+                background?.Dispose();
+                foreground?.Dispose();
+                background = presenter.Bind(ContentPresenter.BackgroundProperty,
+                    presenter.GetResourceObservable(enabled ? "AppAccent" : "SubtleSecondary"));
+                foreground = presenter.Bind(ContentPresenter.ForegroundProperty,
+                    presenter.GetResourceObservable(enabled ? "AppOnAccent" : "TextSecondary"));
+                presenter.Opacity = !enabled ? 1 : owner.IsPressed ? 0.8 : owner.IsPointerOver ? 0.9 : 1;
+            }
+            owner.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == InputElement.IsEffectivelyEnabledProperty || e.Property == Button.IsPressedProperty
+                    || e.Property == InputElement.IsPointerOverProperty) Refresh();
+            };
+            Refresh();
+            return presenter;
+        });
+        return button;
     }
 
     public static Border Card(Control child, Thickness padding) => new Border

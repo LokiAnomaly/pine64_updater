@@ -20,8 +20,6 @@ public sealed class App : Application
         Resources.ThemeDictionaries[ThemeVariant.Dark] = Palette(
             "#202020", "#0DFFFFFF", "#19000000", "#C8FFFFFF", "#0FFFFFFF", "#0AFFFFFF",
             "#393D1B", "#433519", "#442726", "#6CCB5F", "#FCE100", "#FF99A4");
-
-        Resources["AccentFillColorDefault"] = new SolidColorBrush(Color.Parse("#0078D4"));
     }
 
     private static ResourceDictionary Palette(
@@ -47,8 +45,27 @@ public sealed class App : Application
         };
     }
 
+    // The Windows accent colour, shaded as Windows 11 does: lighter in dark mode, darker in light.
+    private void UpdateAccent()
+    {
+        var accent = PlatformSettings?.GetColorValues().AccentColor1 ?? Color.Parse("#0078D4");
+        var dark = ActualThemeVariant == ThemeVariant.Dark;
+        var toward = dark ? Colors.White : Colors.Black;
+        var amount = dark ? 0.4 : 0.15;
+        byte Mix(byte from, byte to) => (byte)Math.Round(from + (to - from) * amount);
+        var shade = Color.FromRgb(Mix(accent.R, toward.R), Mix(accent.G, toward.G), Mix(accent.B, toward.B));
+        var bright = (0.2126 * shade.R + 0.7152 * shade.G + 0.0722 * shade.B) / 255 > 0.5;
+
+        Resources["AppAccent"] = new SolidColorBrush(shade);
+        Resources["AppOnAccent"] = new SolidColorBrush(bright ? Colors.Black : Colors.White);
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
+        UpdateAccent();
+        if (PlatformSettings is { } settings) settings.ColorValuesChanged += (_, _) => UpdateAccent();
+        ActualThemeVariantChanged += (_, _) => UpdateAccent();
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new MainWindow();

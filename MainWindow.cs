@@ -34,7 +34,7 @@ public sealed class MainWindow : Window
     private Border _firmwareCard = null!;
     private readonly TextBlock _languageLabel = new() { Text = "Choose a language", Margin = new Thickness(0, 12, 0, 4) };
     private List<FirmwareImage> _release = [];
-    private readonly Border _fileBanner = new Border { IsVisible = false, Padding = new Thickness(12), CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(2), Margin = new Thickness(0, 8, 0, 0) }.Brush(Border.BorderBrushProperty, "AccentFillColorDefault");
+    private readonly Border _fileBanner = new Border { IsVisible = false, Padding = new Thickness(12), CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(2), Margin = new Thickness(0, 8, 0, 0) }.Brush(Border.BorderBrushProperty, "AppAccent");
     private readonly Border _infoBar = new Border { IsVisible = false, CornerRadius = new CornerRadius(4), Padding = new Thickness(16, 12), Margin = new Thickness(0, 8, 0, 0), BorderThickness = new Thickness(1) }.Brush(Border.BorderBrushProperty, "CardStroke");
     private readonly TextBlock _infoTitle = Text("");
     private readonly TextBlock _infoMessage = Text("");
@@ -146,7 +146,7 @@ public sealed class MainWindow : Window
         var buttons = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Margin = new Thickness(0, 12, 0, 0) };
         var update = new Button { Content = "Update", Margin = new Thickness(0, 0, 4, 0), HorizontalAlignment = HorizontalAlignment.Stretch };
         Grid.SetColumn(update, 0);
-        update.Click += OnFlash;
+        update.Accent().Click += OnFlash;
         _cancelButton.Margin = new Thickness(4, 0, 0, 0);
         _cancelButton.HorizontalAlignment = HorizontalAlignment.Stretch;
         _cancelButton.Click += OnCancelDialog;
@@ -217,6 +217,7 @@ public sealed class MainWindow : Window
         connect.Children.Add(_deviceStatus);
         _deviceStatus.Margin = new Thickness(0, 8, 0, 0);
         _deviceStatus.FontWeight = FontWeight.SemiBold;
+        _deviceStatus.Brush(TextBlock.ForegroundProperty, "AppAccent");
         _driverButton.Click += OnOpenZadig;
         _driverButton.Margin = new Thickness(0, 8, 0, 0);
         connect.Children.Add(_driverButton);
@@ -264,7 +265,7 @@ public sealed class MainWindow : Window
         flashText.Children.Add(_flashStatus);
         DockPanel.SetDock(_flashButton, Dock.Right);
         _flashButton.VerticalAlignment = VerticalAlignment.Center;
-        _flashButton.Click += OnAskFlash;
+        _flashButton.Accent().Click += OnAskFlash;
         flash.Children.Add(_flashButton);
         flash.Children.Add(flashText);
         var flashStack = new StackPanel();
@@ -357,7 +358,6 @@ public sealed class MainWindow : Window
             _ => "Waiting for Pinecil…",
         };
         if (_deviceStatus.Text != text) _deviceStatus.Text = text;
-        _deviceStatus.Foreground = _device == DeviceState.Ready ? Ui.BrushFor("AccentFillColorDefault") : _deviceStatus.Foreground;
         _driverButton.IsVisible = _device == DeviceState.NeedsDriver;
         UpdateButtons();
     }
