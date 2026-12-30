@@ -35,8 +35,10 @@
     <DfuUtilWork>$(MSBuildProjectDirectory)/obj/dfu</DfuUtilWork>
   </PropertyGroup>
   <Target Name="EmbedDfuUtil" BeforeTargets="AssignTargetPaths">
-    <DownloadFile Condition="!Exists('tools/dfu-util.exe')" Retries="3"
-                  SourceUrl="https://dfu-util.sourceforge.net/releases/$(DfuUtilArchive)" DestinationFolder="$(DfuUtilWork)"/>
+    <!-- curl, because SourceForge answers MSBuild's DownloadFile task with 403. -->
+    <MakeDir Directories="$(DfuUtilWork)"/>
+    <Exec Condition="!Exists('tools/dfu-util.exe')" WorkingDirectory="$(DfuUtilWork)"
+          Command="curl -fL --retry 3 -o $(DfuUtilArchive) https://dfu-util.sourceforge.net/releases/$(DfuUtilArchive)"/>
     <Exec Condition="!Exists('tools/dfu-util.exe')" Command="tar -xf $(DfuUtilArchive)" WorkingDirectory="$(DfuUtilWork)"/>
     <ItemGroup Condition="!Exists('tools/dfu-util.exe')">
       <_DfuDownload Include="$(DfuUtilWork)/**/win64/*.exe;$(DfuUtilWork)/**/win64/*.dll"

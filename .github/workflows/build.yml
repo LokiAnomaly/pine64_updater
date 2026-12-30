@@ -12,6 +12,14 @@ jobs:
           dotnet-version: 11.0.x
       - name: Test
         run: dotnet run --project tests
+      - name: Get official dfu-util 0.11
+        shell: bash
+        run: |
+          curl -fL --retry 3 -o dfu.tar.xz https://dfu-util.sourceforge.net/releases/dfu-util-0.11-binaries.tar.xz
+          mkdir dfu tools && tar -xf dfu.tar.xz -C dfu
+          exe=$(find dfu -path '*win64*' -name dfu-util.exe | head -1)
+          test -n "$exe"
+          cp "$(dirname "$exe")"/dfu-util.exe "$(dirname "$exe")"/*.dll tools/
       - name: Publish (needs .NET Desktop Runtime)
         run: dotnet publish PinecilUpdater.csproj -c Release -r win-x64 --self-contained false -o out/framework
       - name: Publish (standalone)
