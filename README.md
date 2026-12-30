@@ -5,7 +5,7 @@ Forked from [pine64/pine64_updater](https://github.com/pine64/pine64_updater). N
 
 **Status:** tested on Windows 11 with a real Pinecil V1: IronOS v2.23 (EN) flashed successfully with dfu-util 0.11.
 
-![Pinecil Updater after a successful update](screenshots/update.png)
+![Pinecil Updater after a successful update](screenshots/update.webp)
 
 ## What changed
 | Before | Now |
