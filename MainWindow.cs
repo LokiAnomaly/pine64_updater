@@ -222,9 +222,6 @@ public sealed class MainWindow : Window
         _sourceStatus.TextWrapping = TextWrapping.Wrap;
         _sourceStatus.Margin = new Thickness(0, 4, 0, 8);
         firmware.Children.Add(_sourceStatus);
-        _images.SelectionChanged += OnImageSelected;
-        firmware.Children.Add(_images);
-
         var fileDock = new DockPanel();
         fileDock.Children.Add(new TextBlock { Text = "\uE8A5", FontFamily = Ui.Icons, FontSize = 24, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center });
         _useReleaseButton.Click += OnUseRelease;
@@ -238,15 +235,22 @@ public sealed class MainWindow : Window
         fileText.Children.Add(_filePath);
         fileDock.Children.Add(fileText);
         _fileBanner.Child = fileDock;
-        firmware.Children.Add(_fileBanner);
 
-        var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        _browseButton.Margin = new Thickness(0, 0, 8, 0);
+        var buttons = new WrapPanel();
+        _reloadButton.Margin = new Thickness(0, 0, 8, 0);
         _browseButton.Click += OnBrowse;
         _reloadButton.Click += OnReload;
-        buttons.Children.Add(_browseButton);
         buttons.Children.Add(_reloadButton);
+        buttons.Children.Add(_browseButton);
         firmware.Children.Add(buttons);
+        firmware.Children.Add(_fileBanner);
+
+        var language = Strong("Choose a language");
+        language.FontWeight = FontWeight.Normal;
+        language.Margin = new Thickness(0, 12, 0, 4);
+        firmware.Children.Add(language);
+        _images.SelectionChanged += OnImageSelected;
+        firmware.Children.Add(_images);
         _firmwareCard = Ui.Card(firmware, new Thickness(16));
         _updatePage.Children.Add(_firmwareCard);
 
@@ -255,11 +259,11 @@ public sealed class MainWindow : Window
         flashText.Children.Add(Strong("3. Write to Pinecil"));
         _flashStatus.FontSize = 12;
         flashText.Children.Add(_flashStatus);
-        flash.Children.Add(flashText);
         DockPanel.SetDock(_flashButton, Dock.Right);
         _flashButton.VerticalAlignment = VerticalAlignment.Center;
         _flashButton.Click += OnAskFlash;
         flash.Children.Add(_flashButton);
+        flash.Children.Add(flashText);
         var flashStack = new StackPanel();
         flashStack.Children.Add(flash);
         flashStack.Children.Add(_flashProgress);
@@ -382,7 +386,7 @@ public sealed class MainWindow : Window
             _images.ItemsSource = images.Concat(files).ToList();
             _images.SelectedItem = selected?.FilePath != null ? selected
                 : images.FirstOrDefault(i => i.Name == selected?.Name) ?? DefaultImage(images);
-            _sourceStatus.Text = $"IronOS {version}. Choose a language.";
+            _sourceStatus.Text = $"IronOS {version} was detected on GitHub.";
         }
         catch (Exception e) when (e is System.Net.Http.HttpRequestException or TaskCanceledException or IOException
             or InvalidDataException or System.Text.Json.JsonException or KeyNotFoundException)
