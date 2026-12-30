@@ -145,10 +145,12 @@ public sealed class MainWindow : Window
         panel.Children.Add(_dialogText);
         var buttons = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Margin = new Thickness(0, 12, 0, 0) };
         var update = new Button { Content = "Update", Margin = new Thickness(0, 0, 4, 0), HorizontalAlignment = HorizontalAlignment.Stretch };
+        update.HorizontalContentAlignment = HorizontalAlignment.Center;
         Grid.SetColumn(update, 0);
         update.Accent().Click += OnFlash;
         _cancelButton.Margin = new Thickness(4, 0, 0, 0);
         _cancelButton.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _cancelButton.HorizontalContentAlignment = HorizontalAlignment.Center;
         _cancelButton.Click += OnCancelDialog;
         Grid.SetColumn(_cancelButton, 1);
         buttons.Children.Add(update);
@@ -281,14 +283,87 @@ public sealed class MainWindow : Window
     private StackPanel BuildAboutPage()
     {
         _aboutPage.Children.Add(Heading("About", 28));
-        var card = new StackPanel();
-        card.Children.Add(Strong("Pinecil Updater 1.0.0"));
-        card.Children.Add(Caption("A community fork of PINE64 Updater for the original Pinecil V1. Not an official PINE64 app.", 4, 0));
-        card.Children.Add(Caption("© 2026 LokiAnomaly. Based on PINE64 Updater © 2022 Marek Kraus and the PINE64 community (MIT). This app is licensed under GPL-3.0. Flashing by dfu-util (GPL-2.0), using libusb (LGPL-2.1). Firmware: IronOS by Ralim.", 8, 0));
-        card.Children.Add(Caption("Source for the bundled dfu-util and libusb: https://dfu-util.sourceforge.net/releases/ and https://libusb.info/", 8, 0));
-        _aboutPage.Children.Add(Ui.Card(card, new Thickness(16)));
+
+        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
+        var app = new DockPanel();
+        try
+        {
+            using var stream = AssetLoader.Open(new Uri("avares://PinecilUpdater/app.ico"));
+            var logo = new Image { Source = new Bitmap(stream), Width = 48, Height = 48, Margin = new Thickness(0, 0, 16, 0) };
+            DockPanel.SetDock(logo, Dock.Left);
+            app.Children.Add(logo);
+        }
+        catch
+        {
+        }
+        var name = AboutText($"Pinecil Updater {version}", "Firmware updater for the original Pinecil V1. A community fork, not an official PINE64 app.");
+        name.VerticalAlignment = VerticalAlignment.Center;
+        app.Children.Add(name);
+        _aboutPage.Children.Add(Ui.Card(app, new Thickness(16)));
+
+        AddAboutCard("Made by Loki \u2206\u2207\u2206 (LokiAnomaly)",
+            "Copyright © 2026 LokiAnomaly. Open source under GPL-3.0, without any warranty.");
+
+        AddAboutCard("Based on PINE64 Updater by Marek Kraus and the PINE64 community",
+            "MIT License. Copyright © 2022.",
+            LinkButton("https://github.com/pine64/pine64_updater"));
+
+        var project = LinkButton("https://github.com/LokiAnomaly/pine64_updater").Accent();
+        AddAboutCard("Project", "Source code, releases and issue tracker", project);
+
+        AddAboutCard("Bundled and downloaded software",
+            "dfu-util (GPL-2.0) writes the firmware using libusb (LGPL-2.1). The firmware is IronOS by Ralim.",
+            LinkButton("https://dfu-util.sourceforge.net/releases/"),
+            LinkButton("https://libusb.info/"),
+            LinkButton("https://github.com/Ralim/IronOS"));
+
         _aboutPage.Children.Add(LicenseBox.Build());
         return _aboutPage;
+    }
+
+    private static StackPanel AboutText(string title, string detail)
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(Strong(title));
+        panel.Children.Add(Caption(detail, 4, 0));
+        return panel;
+    }
+
+    private void AddAboutCard(string title, string detail, params Button[] links)
+    {
+        var panel = AboutText(title, detail);
+        if (links.Length > 0)
+        {
+            var row = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+            foreach (var link in links) row.Children.Add(link);
+            panel.Children.Add(row);
+        }
+        _aboutPage.Children.Add(Ui.Card(panel, new Thickness(16)));
+    }
+
+    private Button LinkButton(string url)
+    {
+        var button = new Button
+        {
+            Content = url.Replace("https://", "").TrimEnd('/'),
+            Margin = new Thickness(0, 8, 8, 0),
+        };
+        button.Click += async (_, _) => await OpenLinkAsync(url);
+        return button;
+    }
+
+    private async Task OpenLinkAsync(string url)
+    {
+        try
+        {
+            var launcher = TopLevel.GetTopLevel(this)?.Launcher;
+            if (launcher == null || !await launcher.LaunchUriAsync(new Uri(url)))
+                ShowInfo(Severity.Critical, "Could not open the link", $"Visit {url}");
+        }
+        catch
+        {
+            ShowInfo(Severity.Critical, "Could not open the link", $"Visit {url}");
+        }
     }
 
     private void BuildInfoBar()
@@ -362,19 +437,8 @@ public sealed class MainWindow : Window
         UpdateButtons();
     }
 
-    private async void OnOpenZadig(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        try
-        {
-            var launcher = TopLevel.GetTopLevel(this)?.Launcher;
-            if (launcher == null) throw new InvalidOperationException("No launcher is available.");
-            await launcher.LaunchUriAsync(new Uri("https://zadig.akeo.ie/"));
-        }
-        catch
-        {
-            ShowInfo(Severity.Critical, "Could not open Zadig", "Visit https://zadig.akeo.ie/");
-        }
-    }
+    private async void OnOpenZadig(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        await OpenLinkAsync("https://zadig.akeo.ie/");
 
     private async Task LoadReleaseAsync()
     {

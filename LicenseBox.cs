@@ -1,11 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
 using Avalonia.Media;
 
 namespace PinecilUpdater;
 
-/// <summary>The licence texts, on a translucent card so Mica shows through.</summary>
+/// <summary>The licence texts, folded away until asked for.</summary>
 internal static class LicenseBox
 {
     private sealed record Entry(string Title, string Resource)
@@ -42,7 +43,7 @@ internal static class LicenseBox
             Height = 320,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
-        var picker = new ComboBox { ItemsSource = Entries, MinWidth = 260, Margin = new Thickness(0, 8, 0, 12) };
+        var picker = new ComboBox { ItemsSource = Entries, MinWidth = 260, Margin = new Thickness(0, 0, 0, 12) };
         picker.SelectionChanged += (_, _) =>
         {
             if (picker.SelectedItem is not Entry entry) return;
@@ -52,10 +53,15 @@ internal static class LicenseBox
         picker.SelectedIndex = 0;
 
         var panel = new StackPanel();
-        panel.Children.Add(new TextBlock { Text = "Licences", FontWeight = FontWeight.SemiBold });
         panel.Children.Add(picker);
         panel.Children.Add(scroller);
-        return Ui.Card(panel, new Thickness(16));
+        return new Expander
+        {
+            Header = "Read the licences",
+            Content = panel,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
     }
 
     private static string Read(string name)
