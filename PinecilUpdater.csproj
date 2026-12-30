@@ -48,7 +48,12 @@
     <Error Condition="!Exists('tools/dfu-util.exe') Or !Exists('tools/libusb-1.0.dll')"
            Text="dfu-util.exe or libusb-1.0.dll is missing from tools\."/>
     <ItemGroup>
-      <EmbeddedResource Include="tools/dfu-util.exe;tools/*.dll" LogicalName="tools/%(Filename)%(Extension)" WithCulture="false"/>
+      <!-- Name them on a private list first: %(Filename) set directly on EmbeddedResource renames every resource. -->
+      <_DfuEmbed Include="tools/dfu-util.exe;tools/*.dll"/>
+      <_DfuEmbed>
+        <LogicalName>tools/%(Filename)%(Extension)</LogicalName>
+      </_DfuEmbed>
+      <EmbeddedResource Include="@(_DfuEmbed)" WithCulture="false"/>
     </ItemGroup>
   </Target>
 
